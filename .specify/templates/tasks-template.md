@@ -8,7 +8,7 @@ description: "Task list template for feature implementation"
 **Input**: Design documents from `/specs/[###-feature-name]/`
 **Prerequisites**: plan.md (required), spec.md (required for user stories), research.md, data-model.md, contracts/
 
-**Tests**: The examples below include test tasks. Tests are OPTIONAL - only include them if explicitly requested in the feature specification.
+**Tests**: Tests are MANDATORY for business logic. Every feature touching domain behavior MUST include unit tests, and workflow-impacting features MUST include at least one integration-level or service-level end-to-end test.
 
 **Organization**: Tasks are grouped by user story to enable independent implementation and testing of each story.
 
@@ -20,10 +20,10 @@ description: "Task list template for feature implementation"
 
 ## Path Conventions
 
-- **Single project**: `src/`, `tests/` at repository root
-- **Web app**: `backend/src/`, `frontend/src/`
-- **Mobile**: `api/src/`, `ios/src/` or `android/src/`
-- Paths shown below assume single project - adjust based on plan.md structure
+- **ASP.NET Core MVC app**: `src/[AppName]/Controllers/`, `Views/`, `Models/`, `ViewModels/`, `Services/`, `Data/`
+- **Migrations**: `src/[AppName]/Migrations/`
+- **Tests**: `tests/[AppName].UnitTests/`, `tests/[AppName].IntegrationTests/` (or equivalent)
+- Paths shown below are examples - adjust to the concrete structure from `plan.md`
 
 <!-- 
   ============================================================================
@@ -62,12 +62,12 @@ description: "Task list template for feature implementation"
 
 Examples of foundational tasks (adjust based on your project):
 
-- [ ] T004 Setup database schema and migrations framework
-- [ ] T005 [P] Implement authentication/authorization framework
-- [ ] T006 [P] Setup API routing and middleware structure
-- [ ] T007 Create base models/entities that all stories depend on
-- [ ] T008 Configure error handling and logging infrastructure
-- [ ] T009 Setup environment configuration management
+- [ ] T004 Setup EF Core DbContext, baseline entities, and initial SQL Server migration
+- [ ] T005 [P] Seed demo users (Employee/Manager), reporting links (`ManagerId`), leave types, and yearly balances
+- [ ] T006 [P] Implement demo Act-as login flow and session/cookie user context
+- [ ] T007 Implement data-scope enforcement (employee self-only, manager direct-reports only)
+- [ ] T008 Implement status-transition and idempotency safeguards in service layer
+- [ ] T009 Configure shared server-side validation and form error display conventions
 
 **Checkpoint**: Foundation ready - user story implementation can now begin in parallel
 
@@ -79,21 +79,21 @@ Examples of foundational tasks (adjust based on your project):
 
 **Independent Test**: [How to verify this story works on its own]
 
-### Tests for User Story 1 (OPTIONAL - only if tests requested) ⚠️
+### Tests for User Story 1 (MANDATORY) ⚠️
 
 > **NOTE: Write these tests FIRST, ensure they FAIL before implementation**
 
-- [ ] T010 [P] [US1] Contract test for [endpoint] in tests/contract/test_[name].py
-- [ ] T011 [P] [US1] Integration test for [user journey] in tests/integration/test_[name].py
+- [ ] T010 [P] [US1] Unit tests for affected domain rules (date/overlap/status/balance) in tests/[AppName].UnitTests/
+- [ ] T011 [P] [US1] Service-level or integration-level flow test for submit → approve/reject → balance outcome in tests/[AppName].IntegrationTests/
 
 ### Implementation for User Story 1
 
-- [ ] T012 [P] [US1] Create [Entity1] model in src/models/[entity1].py
-- [ ] T013 [P] [US1] Create [Entity2] model in src/models/[entity2].py
-- [ ] T014 [US1] Implement [Service] in src/services/[service].py (depends on T012, T013)
-- [ ] T015 [US1] Implement [endpoint/feature] in src/[location]/[file].py
-- [ ] T016 [US1] Add validation and error handling
-- [ ] T017 [US1] Add logging for user story 1 operations
+- [ ] T012 [P] [US1] Create/update entity and view model classes in src/[AppName]/Models/ and src/[AppName]/ViewModels/
+- [ ] T013 [P] [US1] Add EF Core mapping and migration updates in src/[AppName]/Data/ and src/[AppName]/Migrations/
+- [ ] T014 [US1] Implement business rule service logic in src/[AppName]/Services/[Feature]Service.cs (depends on T012, T013)
+- [ ] T015 [US1] Implement MVC controller actions and views in src/[AppName]/Controllers/ and src/[AppName]/Views/
+- [ ] T016 [US1] Add server-side validation and user-visible error messaging
+- [ ] T017 [US1] Add LINQ-based query/filter logic for user story 1 list/report behavior
 
 **Checkpoint**: At this point, User Story 1 should be fully functional and testable independently
 
@@ -105,17 +105,17 @@ Examples of foundational tasks (adjust based on your project):
 
 **Independent Test**: [How to verify this story works on its own]
 
-### Tests for User Story 2 (OPTIONAL - only if tests requested) ⚠️
+### Tests for User Story 2 (MANDATORY for impacted rules) ⚠️
 
-- [ ] T018 [P] [US2] Contract test for [endpoint] in tests/contract/test_[name].py
-- [ ] T019 [P] [US2] Integration test for [user journey] in tests/integration/test_[name].py
+- [ ] T018 [P] [US2] Unit tests for US2 domain-rule changes in tests/[AppName].UnitTests/
+- [ ] T019 [P] [US2] Service-level or integration-level test for US2 user journey in tests/[AppName].IntegrationTests/
 
 ### Implementation for User Story 2
 
-- [ ] T020 [P] [US2] Create [Entity] model in src/models/[entity].py
-- [ ] T021 [US2] Implement [Service] in src/services/[service].py
-- [ ] T022 [US2] Implement [endpoint/feature] in src/[location]/[file].py
-- [ ] T023 [US2] Integrate with User Story 1 components (if needed)
+- [ ] T020 [P] [US2] Create/update model/viewmodel components in src/[AppName]/Models/ and src/[AppName]/ViewModels/
+- [ ] T021 [US2] Implement service updates in src/[AppName]/Services/
+- [ ] T022 [US2] Implement controller/view updates in src/[AppName]/Controllers/ and src/[AppName]/Views/
+- [ ] T023 [US2] Integrate with existing user story components while preserving scope boundaries
 
 **Checkpoint**: At this point, User Stories 1 AND 2 should both work independently
 
@@ -127,16 +127,16 @@ Examples of foundational tasks (adjust based on your project):
 
 **Independent Test**: [How to verify this story works on its own]
 
-### Tests for User Story 3 (OPTIONAL - only if tests requested) ⚠️
+### Tests for User Story 3 (MANDATORY for impacted rules) ⚠️
 
-- [ ] T024 [P] [US3] Contract test for [endpoint] in tests/contract/test_[name].py
-- [ ] T025 [P] [US3] Integration test for [user journey] in tests/integration/test_[name].py
+- [ ] T024 [P] [US3] Unit tests for US3 domain-rule changes in tests/[AppName].UnitTests/
+- [ ] T025 [P] [US3] Service-level or integration-level test for US3 user journey in tests/[AppName].IntegrationTests/
 
 ### Implementation for User Story 3
 
-- [ ] T026 [P] [US3] Create [Entity] model in src/models/[entity].py
-- [ ] T027 [US3] Implement [Service] in src/services/[service].py
-- [ ] T028 [US3] Implement [endpoint/feature] in src/[location]/[file].py
+- [ ] T026 [P] [US3] Create/update model/viewmodel components in src/[AppName]/Models/ and src/[AppName]/ViewModels/
+- [ ] T027 [US3] Implement service updates in src/[AppName]/Services/
+- [ ] T028 [US3] Implement controller/view updates in src/[AppName]/Controllers/ and src/[AppName]/Views/
 
 **Checkpoint**: All user stories should now be independently functional
 
@@ -152,9 +152,9 @@ Examples of foundational tasks (adjust based on your project):
 
 - [ ] TXXX [P] Documentation updates in docs/
 - [ ] TXXX Code cleanup and refactoring
-- [ ] TXXX Performance optimization across all stories
-- [ ] TXXX [P] Additional unit tests (if requested) in tests/unit/
-- [ ] TXXX Security hardening
+- [ ] TXXX Performance and query-shape review for LINQ-based reporting paths
+- [ ] TXXX [P] Additional unit tests for changed rules and edge cases
+- [ ] TXXX Constitution scope-compliance review (no out-of-scope additions)
 - [ ] TXXX Run quickstart.md validation
 
 ---
@@ -178,7 +178,7 @@ Examples of foundational tasks (adjust based on your project):
 
 ### Within Each User Story
 
-- Tests (if included) MUST be written and FAIL before implementation
+- Required tests MUST be written and FAIL before implementation
 - Models before services
 - Services before endpoints
 - Core implementation before integration
@@ -245,7 +245,7 @@ With multiple developers:
 - [P] tasks = different files, no dependencies
 - [Story] label maps task to specific user story for traceability
 - Each user story should be independently completable and testable
-- Verify tests fail before implementing
+- Verify required tests fail before implementing
 - Commit after each task or logical group
 - Stop at any checkpoint to validate story independently
 - Avoid: vague tasks, same file conflicts, cross-story dependencies that break independence

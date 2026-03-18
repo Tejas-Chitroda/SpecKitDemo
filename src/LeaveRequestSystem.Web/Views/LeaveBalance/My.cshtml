@@ -1,0 +1,45 @@
+@model LeaveRequestSystem.Web.ViewModels.LeaveBalanceViewModel
+
+@{
+    ViewData["Title"] = "My Leave Balance";
+}
+
+<h2>@ViewData["Title"]</h2>
+
+<form method="get" asp-action="My" asp-controller="LeaveBalance" class="row g-2 mb-3">
+    <div class="col-auto">
+        <label for="year" class="col-form-label">Year</label>
+    </div>
+    <div class="col-auto">
+        <input id="year" name="year" type="number" class="form-control" value="@Model.SelectedYear" />
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-outline-primary">View</button>
+    </div>
+</form>
+
+@if (!Model.BalanceExists)
+{
+    <div class="alert alert-info">No leave balance record found for @Model.SelectedYear.</div>
+}
+else
+{
+    <table class="table table-bordered w-auto">
+        <thead class="table-light">
+            <tr>
+                <th>Year</th>
+                <th>Entitlement Days</th>
+                <th>Used Days</th>
+                <th>Remaining Days</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>@Model.SelectedYear</td>
+                <td>@Model.EntitlementDays</td>
+                <td>@Model.UsedDays</td>
+                <td class="@(Model.RemainingDays <= 0 ? "text-danger fw-bold" : "")">@Model.RemainingDays</td>
+            </tr>
+        </tbody>
+    </table>
+}

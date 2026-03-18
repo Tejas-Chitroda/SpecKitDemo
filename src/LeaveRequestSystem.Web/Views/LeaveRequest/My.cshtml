@@ -1,0 +1,108 @@
+@model LeaveRequestSystem.Web.ViewModels.MyLeaveRequestsFilterViewModel
+
+@{
+    ViewData["Title"] = "My Leave Requests";
+}
+
+<h2>@ViewData["Title"]</h2>
+
+@if (TempData["SuccessMessage"] is string successMsg)
+{
+    <div class="alert alert-success">@successMsg</div>
+}
+
+@if (TempData["ErrorMessage"] is string errMsg)
+{
+    <div class="alert alert-danger">@errMsg</div>
+}
+
+<form method="get" asp-action="My" asp-controller="LeaveRequest" class="row g-2 mb-3">
+    <div class="col-auto">
+        <label for="status" class="col-form-label">Status</label>
+    </div>
+    <div class="col-auto">
+        <select id="status" name="status" class="form-select">
+            <option value="">All</option>
+            @foreach (var statusValue in Enum.GetValues<LeaveRequestSystem.Web.Models.LeaveRequestStatus>())
+            {
+                if (Model.Status == statusValue)
+                {
+                    <option value="@statusValue" selected="selected">@statusValue</option>
+                }
+                else
+                {
+                    <option value="@statusValue">@statusValue</option>
+                }
+            }
+        </select>
+    </div>
+
+    <div class="col-auto">
+        <label for="year" class="col-form-label">Year</label>
+    </div>
+    <div class="col-auto">
+        <input id="year" name="year" type="number" class="form-control" value="@Model.Year" placeholder="All years" />
+    </div>
+
+    <div class="col-auto">
+        <button type="submit" class="btn btn-outline-primary">Filter</button>
+        <a asp-action="My" class="btn btn-link">Reset</a>
+    </div>
+</form>
+
+<a asp-action="Apply" asp-controller="LeaveRequest" class="btn btn-primary mb-3">Apply for Leave</a>
+
+@if (!Model.Requests.Any())
+{
+    <div class="alert alert-info">No leave requests found.</div>
+}
+else
+{
+    <table class="table table-bordered table-hover">
+        <thead class="table-light">
+            <tr>
+                <th>Start</th>
+                <th>End</th>
+                <th>Days</th>
+                <th>Type</th>
+                <th>Status</th>
+                <th>Reason</th>
+                <th>Decision</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var request in Model.Requests)
+            {
+                <tr>
+                    <td>@request.StartDate.ToString("dd MMM yyyy")</td>
+                    <td>@request.EndDate.ToString("dd MMM yyyy")</td>
+                    <td>@request.RequestedDays</td>
+                    <td>@request.LeaveType</td>
+                    <td>
+                        <span class="badge @(request.Status == LeaveRequestSystem.Web.Models.LeaveRequestStatus.Approved ? "bg-success" : request.Status == LeaveRequestSystem.Web.Models.LeaveRequestStatus.Rejected ? "bg-danger" : request.Status == LeaveRequestSystem.Web.Models.LeaveRequestStatus.Cancelled ? "bg-secondary" : "bg-warning text-dark")">
+                            @request.Status
+                        </span>
+                    </td>
+                    <td>@request.Reason</td>
+                    <td>
+                        @if (!string.IsNullOrEmpty(request.DecisionNote))
+                        {
+                            <small class="text-muted">@request.DecisionNote</small>
+                        }
+                    </td>
+                    <td>
+                        @if (request.Status == LeaveRequestSystem.Web.Models.LeaveRequestStatus.Pending)
+                        {
+                            <form asp-action="Cancel" asp-route-id="@request.Id" method="post">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-sm btn-outline-danger"
+                                        onclick="return confirm('Cancel this leave request?')">Cancel</button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

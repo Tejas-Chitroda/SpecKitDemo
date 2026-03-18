@@ -1,0 +1,40 @@
+@model LeaveRequestSystem.Web.ViewModels.DemoLoginViewModel
+
+@{
+    ViewData["Title"] = "Demo Login – Act As";
+}
+
+<h2>@ViewData["Title"]</h2>
+<p>Select a seeded user to act as in the demo environment.</p>
+
+<partial name="_ValidationSummary" />
+
+<form asp-action="ActAs" asp-controller="DemoLogin" method="post">
+    @Html.AntiForgeryToken()
+
+    <div class="mb-3">
+        <label for="selectedUserId" class="form-label">Act as user</label>
+        <select name="selectedUserId" id="selectedUserId" class="form-select">
+            <option value="">-- Select a user --</option>
+            @foreach (var user in Model.Users)
+            {
+                if (Model.SelectedUserId == user.Id)
+                {
+                    <option value="@user.Id" selected="selected">@user.Name (@user.Email) – @user.Role</option>
+                }
+                else
+                {
+                    <option value="@user.Id">@user.Name (@user.Email) – @user.Role</option>
+                }
+            }
+        </select>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Continue</button>
+</form>
+
+@if (Model.SelectedUserId.HasValue)
+{
+    <hr />
+    <a asp-action="Logout" asp-controller="DemoLogin" class="btn btn-outline-secondary btn-sm">Clear current user context</a>
+}

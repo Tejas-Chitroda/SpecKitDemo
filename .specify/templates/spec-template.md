@@ -72,8 +72,10 @@
   Fill them out with the right edge cases.
 -->
 
-- What happens when [boundary condition]?
-- How does system handle [error scenario]?
+- What happens when `StartDate` equals `EndDate`, or when `StartDate` is after `EndDate`?
+- How does the feature handle overlap with existing approved leave for the same employee?
+- What happens when an action is retried (for example, duplicate approve/reject submissions)?
+- How are unauthorized actor/data combinations prevented (employee vs manager direct reports)?
 
 ## Requirements *(mandatory)*
 
@@ -84,21 +86,26 @@
 
 ### Functional Requirements
 
-- **FR-001**: System MUST [specific capability, e.g., "allow users to create accounts"]
-- **FR-002**: System MUST [specific capability, e.g., "validate email addresses"]  
-- **FR-003**: Users MUST be able to [key interaction, e.g., "reset their password"]
-- **FR-004**: System MUST [data requirement, e.g., "persist user preferences"]
-- **FR-005**: System MUST [behavior, e.g., "log all security events"]
+- **FR-001**: Feature MUST preserve ASP.NET Core MVC layering (Controller + View + Model/ViewModel responsibilities).
+- **FR-002**: Feature MUST persist business state through EF Core entities/migrations on SQL Server; no raw SQL/stored procedures.
+- **FR-003**: Feature MUST define actor scope and data boundaries for Employee and Manager roles.
+- **FR-004**: Feature MUST define validation and status-transition behavior for affected workflows, including pending-only transitions where applicable.
+- **FR-005**: Feature MUST define deterministic balance and idempotency behavior for retried manager decisions where approval logic is involved.
+- **FR-006**: Feature MUST specify in-scope vs out-of-scope behavior and keep initial-scope exclusions intact unless constitution is amended.
+- **FR-007**: Feature MUST include server-side validation behavior and expected user-visible error messaging.
 
-*Example of marking unclear requirements:*
+### Constitution Alignment *(mandatory)*
 
-- **FR-006**: System MUST authenticate users via [NEEDS CLARIFICATION: auth method not specified - email/password, SSO, OAuth?]
-- **FR-007**: System MUST retain user data for [NEEDS CLARIFICATION: retention period not specified]
+- Confirm whether Demo Login (Act-as seeded user) behavior is affected; if yes, specify session/cookie impact.
+- Confirm whether leave overlap, yearly balance, or lifecycle rules are affected; if yes, define exact rule changes.
+- Confirm whether reporting/filtering is required and how LINQ will be used.
+- Confirm required test evidence: unit tests for impacted domain rules plus integration/service workflow coverage when end-to-end behavior changes.
 
 ### Key Entities *(include if feature involves data)*
 
-- **[Entity 1]**: [What it represents, key attributes without implementation]
-- **[Entity 2]**: [What it represents, relationships to other entities]
+- **User**: Persisted actor with `Role` and nullable `ManagerId` relationships.
+- **LeaveRequest**: Employee-owned request with leave type, start/end dates, status lifecycle, and manager decision metadata.
+- **LeaveBalance**: Year-scoped leave entitlement, used amount, and remaining days by employee and leave type.
 
 ## Success Criteria *(mandatory)*
 
@@ -109,7 +116,7 @@
 
 ### Measurable Outcomes
 
-- **SC-001**: [Measurable metric, e.g., "Users can complete account creation in under 2 minutes"]
-- **SC-002**: [Measurable metric, e.g., "System handles 1000 concurrent users without degradation"]
-- **SC-003**: [User satisfaction metric, e.g., "90% of users successfully complete primary task on first attempt"]
-- **SC-004**: [Business metric, e.g., "Reduce support tickets related to [X] by 50%"]
+- **SC-001**: Employee can complete the target workflow and view resulting data within their own scope without cross-user leakage.
+- **SC-002**: Manager actions are accepted only for direct-report pending requests and remain idempotent under retries.
+- **SC-003**: Invalid date, overlap, status-transition, and balance conditions return clear server-side validation errors.
+- **SC-004**: Data state is reproducible via EF Core migrations + seed data and yields consistent results in SQL Server/SSMS.

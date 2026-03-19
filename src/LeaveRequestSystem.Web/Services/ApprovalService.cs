@@ -67,6 +67,20 @@ public class ApprovalService
             return (false, $"Insufficient remaining leave balance. Requested {request.RequestedDays} days but only {balance.RemainingDays} remain.");
         }
 
+        var approvedDaysForType = await _dbContext.LeaveRequests
+            .Where(item =>
+                item.EmployeeId == request.EmployeeId &&
+                item.Status == LeaveRequestStatus.Approved &&
+                item.LeaveType == request.LeaveType &&
+                item.StartDate.Year == request.StartDate.Year)
+            .SumAsync(item => (int?)item.RequestedDays) ?? 0;
+
+        var leaveTypeQuotaDays = LeaveQuotaPolicy.GetQuotaDays(request.LeaveType);
+        if (approvedDaysForType + request.RequestedDays > leaveTypeQuotaDays)
+        {
+            return (false, $"{request.LeaveType} leave quota exceeded. Used {approvedDaysForType} of {leaveTypeQuotaDays} days, requested {request.RequestedDays} more.");
+        }
+
         var now = DateTime.UtcNow;
 
         request.Status = LeaveRequestStatus.Approved;

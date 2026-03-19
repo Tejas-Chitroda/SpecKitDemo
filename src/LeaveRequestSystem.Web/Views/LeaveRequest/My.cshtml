@@ -4,23 +4,25 @@
     ViewData["Title"] = "My Leave Requests";
 }
 
-<h2>@ViewData["Title"]</h2>
+<h2 style="color: #1e293b; font-weight: 700; margin-bottom: 1.5rem;">@ViewData["Title"]</h2>
 
 @if (TempData["SuccessMessage"] is string successMsg)
 {
-    <div class="alert alert-success">@successMsg</div>
+    <div class="alert alert-success" role="alert" style="border-radius: 8px; border: none; background: #dcfce7; color: #166534; margin-bottom: 1.5rem;">@successMsg</div>
 }
 
 @if (TempData["ErrorMessage"] is string errMsg)
 {
-    <div class="alert alert-danger">@errMsg</div>
+    <div class="alert alert-danger" role="alert" style="border-radius: 8px; border: none; background: #fee2e2; color: #991b1b; margin-bottom: 1.5rem;">@errMsg</div>
 }
 
-<form method="get" asp-action="My" asp-controller="LeaveRequest" class="row g-2 mb-3">
-    <div class="col-auto">
-        <label for="status" class="col-form-label">Status</label>
-    </div>
-    <div class="col-auto">
+<a asp-action="Apply" asp-controller="LeaveRequest" class="btn-apply-new">Request New Leave</a>
+
+<div class="filter-card">
+    <h5>Filter Requests</h5>
+    <form method="get" asp-action="My" asp-controller="LeaveRequest" class="filter-controls">
+    <div>
+        <label for="status">Status</label>
         <select id="status" name="status" class="form-select">
             <option value="">All</option>
             @foreach (var statusValue in Enum.GetValues<LeaveRequestSystem.Web.Models.LeaveRequestStatus>())
@@ -36,29 +38,25 @@
             }
         </select>
     </div>
-
-    <div class="col-auto">
-        <label for="year" class="col-form-label">Year</label>
-    </div>
-    <div class="col-auto">
+    <div>
+        <label for="year">Year</label>
         <input id="year" name="year" type="number" class="form-control" value="@Model.Year" placeholder="All years" />
     </div>
-
-    <div class="col-auto">
-        <button type="submit" class="btn btn-outline-primary">Filter</button>
-        <a asp-action="My" class="btn btn-link">Reset</a>
+    <div style="display: flex; gap: 0.75rem;">
+        <button type="submit" class="btn-filter">Filter</button>
+        <a asp-action="My" class="btn-reset">Reset</a>
     </div>
-</form>
-
-<a asp-action="Apply" asp-controller="LeaveRequest" class="btn btn-primary mb-3">Apply for Leave</a>
+    </form>
+</div>
 
 @if (!Model.Requests.Any())
 {
-    <div class="alert alert-info">No leave requests found.</div>
+    <div class="alert alert-info" role="alert" style="border-radius: 8px; border: none; background: #dbeafe; color: #0c4a6e; margin-bottom: 1.5rem;">No leave requests found.</div>
 }
 else
 {
-    <table class="table table-bordered table-hover">
+    <div class="requests-table">
+    <table class="table">
         <thead class="table-light">
             <tr>
                 <th>Start</th>
@@ -94,15 +92,20 @@ else
                     <td>
                         @if (request.Status == LeaveRequestSystem.Web.Models.LeaveRequestStatus.Pending)
                         {
-                            <form asp-action="Cancel" asp-route-id="@request.Id" method="post">
+                            <form asp-action="Cancel" asp-route-id="@request.Id" method="post" style="display: inline;">
                                 @Html.AntiForgeryToken()
-                                <button type="submit" class="btn btn-sm btn-outline-danger"
-                                        onclick="return confirm('Cancel this leave request?')">Cancel</button>
+                                <button type="submit" class="btn-cancel"
+                                        onclick="return confirm('Cancel this leave request?')">Cancel Request</button>
                             </form>
+                        }
+                        @if (request.Status != LeaveRequestSystem.Web.Models.LeaveRequestStatus.Pending)
+                        {
+                            <span style="color: #94a3b8; font-size: 0.875rem;">—</span>
                         }
                     </td>
                 </tr>
             }
         </tbody>
     </table>
+    </div>
 }

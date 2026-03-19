@@ -1,45 +1,53 @@
 @model LeaveRequestSystem.Web.ViewModels.ApplyLeaveViewModel
 
 @{
-    ViewData["Title"] = "Apply for Leave";
+    ViewData["Title"] = "Request Leave";
 }
 
-<h2>@ViewData["Title"]</h2>
-
-<partial name="_ValidationSummary" />
-
-<form asp-action="Apply" asp-controller="LeaveRequest" method="post">
-    @Html.AntiForgeryToken()
-
-    <div class="mb-3">
-        <label asp-for="StartDate" class="form-label"></label>
-        <input asp-for="StartDate" class="form-control" type="date" />
-        <span asp-validation-for="StartDate" class="text-danger"></span>
+<div class="form-card">
+    <div class="form-card-header">
+        <h2>@ViewData["Title"]</h2>
     </div>
+    <div class="form-card-body">
+        <partial name="_ValidationSummary" />
 
-    <div class="mb-3">
-        <label asp-for="EndDate" class="form-label"></label>
-        <input asp-for="EndDate" class="form-control" type="date" />
-        <span asp-validation-for="EndDate" class="text-danger"></span>
+        <form asp-action="Apply" asp-controller="LeaveRequest" method="post">
+            @Html.AntiForgeryToken()
+
+            <div class="mb-4">
+                <label asp-for="StartDate" class="form-label">Start Date</label>
+                <input asp-for="StartDate" class="form-control" type="date" />
+                <span asp-validation-for="StartDate" class="text-danger"></span>
+            </div>
+
+            <div class="mb-4">
+                <label asp-for="EndDate" class="form-label">End Date</label>
+                <input asp-for="EndDate" class="form-control" type="date" />
+                <span asp-validation-for="EndDate" class="text-danger"></span>
+            </div>
+
+            <div class="mb-4">
+                <label asp-for="LeaveType" class="form-label">Leave Type</label>
+                <select asp-for="LeaveType" class="form-select" asp-items="Html.GetEnumSelectList<LeaveRequestSystem.Web.Models.LeaveType>()">
+                    <option value="">-- Select leave type --</option>
+                </select>
+                <span asp-validation-for="LeaveType" class="text-danger"></span>
+            </div>
+
+            <div class="mb-4">
+                <label asp-for="Reason" class="form-label">Reason</label>
+                <textarea asp-for="Reason" class="form-control" rows="4" maxlength="500" placeholder="Describe your leave reason"></textarea>
+                <small class="text-muted">Maximum 500 characters</small>
+                <span asp-validation-for="Reason" class="text-danger"></span>
+            </div>
+
+            <div class="form-action">
+                <button type="submit" class="btn btn-primary btn-submit">Submit Request</button>
+                <a asp-action="My" asp-controller="LeaveRequest" class="btn btn-cancel">Cancel</a>
+            </div>
+        </form>
     </div>
-
-    <div class="mb-3">
-        <label asp-for="LeaveType" class="form-label"></label>
-        <select asp-for="LeaveType" class="form-select" asp-items="Html.GetEnumSelectList<LeaveRequestSystem.Web.Models.LeaveType>()">
-            <option value="">-- Select leave type --</option>
-        </select>
-        <span asp-validation-for="LeaveType" class="text-danger"></span>
-    </div>
-
-    <div class="mb-3">
-        <label asp-for="Reason" class="form-label"></label>
-        <textarea asp-for="Reason" class="form-control" rows="3" maxlength="500"></textarea>
-        <span asp-validation-for="Reason" class="text-danger"></span>
-    </div>
-
-    <button type="submit" class="btn btn-primary">Submit Request</button>
-    <a asp-action="My" asp-controller="LeaveRequest" class="btn btn-outline-secondary ms-2">Cancel</a>
-</form>
+</div>
 
 @section Scripts {
     @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}

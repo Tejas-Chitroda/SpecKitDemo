@@ -29,16 +29,46 @@ public class LeaveBalanceController : BaseController
 
         var selectedYear = year ?? DateTime.UtcNow.Year;
 
-        var balance = await _dbContext.LeaveBalances.AsNoTracking()
-            .FirstOrDefaultAsync(item => item.EmployeeId == user!.Id && item.Year == selectedYear);
+        var leaveUsageByType = await _dbContext.LeaveRequests.AsNoTracking()
+            .Where(request =>
+                request.EmployeeId == user!.Id &&
+                request.Status == LeaveRequestStatus.Approved &&
+                request.StartDate.Year == selectedYear)
+            .GroupBy(request => request.LeaveType)
+            .Select(group => new
+            {
+                LeaveType = group.Key,
+                UsedDays = group.Sum(request => request.RequestedDays)
+            })
+            .ToDictionaryAsync(item => item.LeaveType, item => item.UsedDays);
+
+        var leaveTypeUsages = Enum.GetValues<LeaveType>()
+            .Select(leaveType =>
+            {
+                var usedDays = leaveUsageByType.TryGetValue(leaveType, out var value) ? value : 0;
+                var quotaDays = LeaveQuotaPolicy.GetQuotaDays(leaveType);
+
+                return new LeaveTypeUsageViewModel
+                {
+                    LeaveType = leaveType,
+                    QuotaDays = quotaDays,
+                    UsedDays = usedDays
+                };
+            })
+            .ToList();
+
+        var entitlementDays = LeaveQuotaPolicy.TotalQuotaDays;
+        var usedDaysTotal = leaveTypeUsages.Sum(item => item.UsedDays);
+        var remainingDaysTotal = Math.Max(0, entitlementDays - usedDaysTotal);
 
         var model = new LeaveBalanceViewModel
         {
             SelectedYear = selectedYear,
-            BalanceExists = balance is not null,
-            EntitlementDays = balance?.EntitlementDays ?? 0,
-            UsedDays = balance?.UsedDays ?? 0,
-            RemainingDays = balance?.RemainingDays ?? 0
+            BalanceExists = true,
+            EntitlementDays = entitlementDays,
+            UsedDays = usedDaysTotal,
+            RemainingDays = remainingDaysTotal,
+            LeaveTypeUsages = leaveTypeUsages
         };
 
         return View(model);

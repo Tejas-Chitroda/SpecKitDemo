@@ -7,10 +7,62 @@
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/LeaveRequestSystem.Web.styles.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/app-styles.css" asp-append-version="true" />
+    <style>
+        :root {
+            --primary-color: #2563eb;
+            --primary-dark: #1e40af;
+            --accent-light: #f0f9ff;
+        }
+        body {
+            background-color: #f8fafc;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+        }
+        .app-header {
+            padding-top: 1rem;
+        }
+        .app-navbar {
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--primary-dark) 100%) !important;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            padding: 1rem 0;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            margin-bottom: 1.25rem;
+        }
+        .app-navbar .navbar-brand {
+            font-weight: 700;
+            font-size: 1.4rem;
+            color: white !important;
+            letter-spacing: -0.5px;
+        }
+        .app-navbar .nav-link {
+            color: rgba(255, 255, 255, 0.9) !important;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            margin: 0 0.5rem;
+        }
+        .app-navbar .nav-link:hover {
+            color: white !important;
+            transform: translateY(-2px);
+        }
+        .app-navbar .nav-link.text-muted {
+            color: rgba(255, 255, 255, 0.8) !important;
+        }
+        .container {
+            max-width: 1200px;
+        }
+        .app-content {
+            padding-bottom: 2rem;
+        }
+        main {
+            min-height: calc(100vh - 140px);
+        }
+    </style>
 </head>
 <body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
+    <header class="app-header">
+        <div class="container">
+        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-dark app-navbar">
             <div class="container-fluid">
                 <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">Leave Request System</a>
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
@@ -24,19 +76,19 @@
                             @if (ViewBag.IsEmployee == true)
                             {
                                 <li class="nav-item">
-                                    <a class="nav-link text-dark" asp-controller="LeaveRequest" asp-action="Apply">Apply Leave</a>
+                                    <a class="nav-link" asp-controller="LeaveRequest" asp-action="Apply">Apply Leave</a>
                                 </li>
                                 <li class="nav-item">
-                                    <a class="nav-link text-dark" asp-controller="LeaveRequest" asp-action="My">My Requests</a>
+                                    <a class="nav-link" asp-controller="LeaveRequest" asp-action="My">My Requests</a>
                                 </li>
                                 <li class="nav-item">
-                                    <a class="nav-link text-dark" asp-controller="LeaveBalance" asp-action="My">My Balance</a>
+                                    <a class="nav-link" asp-controller="LeaveBalance" asp-action="My">My Balance</a>
                                 </li>
                             }
                             @if (ViewBag.IsManager == true)
                             {
                                 <li class="nav-item">
-                                    <a class="nav-link text-dark" asp-controller="Approvals" asp-action="Pending">Pending Approvals</a>
+                                    <a class="nav-link" asp-controller="Approvals" asp-action="Pending">Pending Approvals</a>
                                 </li>
                             }
                         }
@@ -49,24 +101,19 @@
                             </li>
                         }
                         <li class="nav-item">
-                            <a class="nav-link text-dark" asp-controller="DemoLogin" asp-action="Index">@(ViewBag.CurrentUser != null ? "Switch User" : "Login")</a>
+                            <a class="nav-link" asp-controller="DemoLogin" asp-action="Index">@(ViewBag.CurrentUser != null ? "Switch User" : "Login")</a>
                         </li>
                     </ul>
                 </div>
             </div>
         </nav>
+        </div>
     </header>
-    <div class="container">
+    <div class="container app-content">
         <main role="main" class="pb-3">
             @RenderBody()
         </main>
     </div>
-
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - Leave Request System
-        </div>
-    </footer>
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>

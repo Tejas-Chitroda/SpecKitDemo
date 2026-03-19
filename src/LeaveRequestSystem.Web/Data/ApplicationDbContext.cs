@@ -47,7 +47,9 @@ public class ApplicationDbContext : DbContext
         modelBuilder.Entity<LeaveRequest>(entity =>
         {
             entity.Property(request => request.LeaveType)
-                .HasConversion<string>()
+                .HasConversion(
+                    leaveType => leaveType.ToString(),
+                    value => value == "Annual" ? LeaveType.Planned : Enum.Parse<LeaveType>(value))
                 .HasMaxLength(20)
                 .IsRequired();
 

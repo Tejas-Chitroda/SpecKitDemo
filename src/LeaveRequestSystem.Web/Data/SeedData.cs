@@ -69,18 +69,32 @@ public static class SeedData
     private static async Task EnsureBalanceAsync(ApplicationDbContext dbContext, int employeeId, int year)
     {
         var balance = await dbContext.LeaveBalances.FirstOrDefaultAsync(item => item.EmployeeId == employeeId && item.Year == year);
-        if (balance is not null)
+        var totalQuotaDays = LeaveQuotaPolicy.TotalQuotaDays;
+
+        if (balance is null)
         {
+            dbContext.LeaveBalances.Add(new LeaveBalance
+            {
+                EmployeeId = employeeId,
+                Year = year,
+                EntitlementDays = totalQuotaDays,
+                UsedDays = 0,
+                RemainingDays = totalQuotaDays
+            });
+
             return;
         }
 
-        dbContext.LeaveBalances.Add(new LeaveBalance
+        if (balance.EntitlementDays != totalQuotaDays)
         {
-            EmployeeId = employeeId,
-            Year = year,
-            EntitlementDays = 20,
-            UsedDays = 0,
-            RemainingDays = 20
-        });
+            balance.EntitlementDays = totalQuotaDays;
+        }
+
+        if (balance.UsedDays > balance.EntitlementDays)
+        {
+            balance.UsedDays = balance.EntitlementDays;
+        }
+
+        balance.RemainingDays = Math.Max(0, balance.EntitlementDays - balance.UsedDays);
     }
 }

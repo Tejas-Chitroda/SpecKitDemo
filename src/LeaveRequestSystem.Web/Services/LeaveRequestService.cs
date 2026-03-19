@@ -42,6 +42,28 @@ public class LeaveRequestService
             return (false, "Leave requests must be within a single calendar year.");
         }
 
+        var currentDate = DateOnly.FromDateTime(DateTime.UtcNow);
+        if (leaveType != LeaveType.Sick && startDate < currentDate)
+        {
+            return (false, "Only sick leave can be applied for past dates.");
+        }
+
+        var requestedDays = endDate.DayNumber - startDate.DayNumber + 1;
+
+        var approvedDaysForType = await _dbContext.LeaveRequests
+            .Where(request =>
+                request.EmployeeId == employeeId &&
+                request.Status == LeaveRequestStatus.Approved &&
+                request.LeaveType == leaveType &&
+                request.StartDate.Year == startDate.Year)
+            .SumAsync(request => (int?)request.RequestedDays) ?? 0;
+
+        var leaveTypeQuotaDays = LeaveQuotaPolicy.GetQuotaDays(leaveType);
+        if (approvedDaysForType + requestedDays > leaveTypeQuotaDays)
+        {
+            return (false, $"{leaveType} leave quota exceeded. Used {approvedDaysForType} of {leaveTypeQuotaDays} days, requested {requestedDays} more.");
+        }
+
         var hasOverlap = await _dbContext.LeaveRequests.AnyAsync(request =>
             request.EmployeeId == employeeId &&
             request.Status == LeaveRequestStatus.Approved &&
@@ -53,7 +75,6 @@ public class LeaveRequestService
             return (false, "Requested dates overlap with an existing approved leave request.");
         }
 
-        var requestedDays = endDate.DayNumber - startDate.DayNumber + 1;
         var now = DateTime.UtcNow;
 
         var leaveRequest = new LeaveRequest

@@ -1,45 +1,72 @@
 @model LeaveRequestSystem.Web.ViewModels.LeaveBalanceViewModel
+@using LeaveRequestSystem.Web.Models
 
 @{
     ViewData["Title"] = "My Leave Balance";
 }
 
-<h2>@ViewData["Title"]</h2>
+<h2 class="balance-header">@ViewData["Title"]</h2>
 
-<form method="get" asp-action="My" asp-controller="LeaveBalance" class="row g-2 mb-3">
-    <div class="col-auto">
-        <label for="year" class="col-form-label">Year</label>
-    </div>
-    <div class="col-auto">
-        <input id="year" name="year" type="number" class="form-control" value="@Model.SelectedYear" />
-    </div>
-    <div class="col-auto">
-        <button type="submit" class="btn btn-outline-primary">View</button>
-    </div>
-</form>
+<div class="year-selector-card">
+    <form method="get" asp-action="My" asp-controller="LeaveBalance" style="display: flex; gap: 1rem; align-items: flex-end; flex-wrap: wrap;">
+        <div>
+            <label for="year">Year</label>
+            <input id="year" name="year" type="number" class="form-control" value="@Model.SelectedYear" />
+        </div>
+        <button type="submit" class="btn-view">View Balance</button>
+    </form>
+</div>
 
-@if (!Model.BalanceExists)
-{
-    <div class="alert alert-info">No leave balance record found for @Model.SelectedYear.</div>
-}
-else
-{
-    <table class="table table-bordered w-auto">
-        <thead class="table-light">
-            <tr>
-                <th>Year</th>
-                <th>Entitlement Days</th>
-                <th>Used Days</th>
-                <th>Remaining Days</th>
-            </tr>
-        </thead>
-        <tbody>
-            <tr>
-                <td>@Model.SelectedYear</td>
-                <td>@Model.EntitlementDays</td>
-                <td>@Model.UsedDays</td>
-                <td class="@(Model.RemainingDays <= 0 ? "text-danger fw-bold" : "")">@Model.RemainingDays</td>
-            </tr>
-        </tbody>
-    </table>
-}
+<div class="summary-table">
+<table class="table">
+    <thead class="table-light">
+        <tr>
+            <th>Year</th>
+            <th>Total Quota Days</th>
+            <th>Consumed Days</th>
+            <th>Not Consumed Days</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td>@Model.SelectedYear</td>
+            <td>@Model.EntitlementDays</td>
+            <td>@Model.UsedDays</td>
+            <td class="@(Model.RemainingDays <= 0 ? "text-danger fw-bold" : "")">@Model.RemainingDays</td>
+        </tr>
+    </tbody>
+</table>
+</div>
+
+<div class="quotas-section">
+    <h5>Leave Quotas by Type</h5>
+    <div class="row g-4">
+            @foreach (var usage in Model.LeaveTypeUsages)
+            {
+                var consumedEndPercent = usage.ConsumedPercentage.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+                var chartColor = usage.LeaveType switch
+                {
+                    LeaveType.Planned => "var(--bs-primary)",
+                    LeaveType.Sick => "var(--bs-success)",
+                    LeaveType.Unpaid => "var(--bs-warning)",
+                    _ => "var(--bs-primary)"
+                };
+
+        <div class="col-12 col-md-4">
+            <div class="quota-card">
+                <h6>@usage.LeaveType Leave</h6>
+                <div class="pie-container">
+                    <div class="rounded-circle border"
+                         style="width:170px; height:170px; background:conic-gradient(@chartColor 0 @consumedEndPercent%, var(--bs-light) @consumedEndPercent% 100%); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);">
+                    </div>
+                </div>
+                <ul class="quota-stats">
+                    <li><strong>Quota:</strong> <span class="stat-value">@usage.QuotaDays days</span></li>
+                    <li><strong>Consumed:</strong> <span class="stat-value">@usage.UsedDays days</span></li>
+                    <li><strong>Not Consumed:</strong> <span class="stat-value">@usage.RemainingDays days</span></li>
+                </ul>
+            </div>
+        </div>
+        }
+    </div>
+</div>

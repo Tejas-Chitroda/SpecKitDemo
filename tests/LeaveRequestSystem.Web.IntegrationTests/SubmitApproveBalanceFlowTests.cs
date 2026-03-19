@@ -58,7 +58,7 @@ public class SubmitApproveBalanceFlowTests
             employee.Id,
             new DateOnly(2026, 7, 1),
             new DateOnly(2026, 7, 5),
-            LeaveType.Annual,
+            LeaveType.Planned,
             "Summer break");
 
         Assert.True(submitSuccess, submitError);
@@ -189,7 +189,7 @@ public class SubmitApproveBalanceFlowTests
             employee.Id,
             new DateOnly(2026, 9, 1),
             new DateOnly(2026, 9, 5),
-            LeaveType.Annual,
+            LeaveType.Planned,
             "Vacation");
 
         var request = await dbContext.LeaveRequests.FirstAsync(r => r.EmployeeId == employee.Id);
@@ -203,5 +203,203 @@ public class SubmitApproveBalanceFlowTests
         var updatedBalance = await dbContext.LeaveBalances.FirstAsync(b => b.EmployeeId == employee.Id && b.Year == 2026);
         Assert.Equal(0, updatedBalance.UsedDays);
         Assert.Equal(20, updatedBalance.RemainingDays);
+    }
+
+    [Fact]
+    public async Task SubmitPlannedLeaveInPast_Fails()
+    {
+        using var dbContext = CreateDbContext();
+
+        var employee = new User
+        {
+            Name = "Employee Four",
+            Email = "emp4@demo.local",
+            Role = UserRole.Employee,
+            ManagerId = null
+        };
+        dbContext.Users.Add(employee);
+        await dbContext.SaveChangesAsync();
+
+        var leaveRequestService = new LeaveRequestService(dbContext);
+        var pastDate = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-1);
+
+        var (success, error) = await leaveRequestService.SubmitLeaveRequestAsync(
+            employee.Id,
+            pastDate,
+            pastDate,
+            LeaveType.Planned,
+            "Planned leave in the past");
+
+        Assert.False(success);
+        Assert.Equal("Only sick leave can be applied for past dates.", error);
+        Assert.False(await dbContext.LeaveRequests.AnyAsync());
+    }
+
+    [Fact]
+    public async Task SubmitSickLeaveInPast_Succeeds()
+    {
+        using var dbContext = CreateDbContext();
+
+        var employee = new User
+        {
+            Name = "Employee Five",
+            Email = "emp5@demo.local",
+            Role = UserRole.Employee,
+            ManagerId = null
+        };
+        dbContext.Users.Add(employee);
+        await dbContext.SaveChangesAsync();
+
+        var leaveRequestService = new LeaveRequestService(dbContext);
+        var pastDate = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-1);
+
+        var (success, error) = await leaveRequestService.SubmitLeaveRequestAsync(
+            employee.Id,
+            pastDate,
+            pastDate,
+            LeaveType.Sick,
+            "Sick leave in the past");
+
+        Assert.True(success, error);
+
+        var submittedRequest = await dbContext.LeaveRequests.FirstOrDefaultAsync(request => request.EmployeeId == employee.Id);
+        Assert.NotNull(submittedRequest);
+        Assert.Equal(LeaveType.Sick, submittedRequest!.LeaveType);
+        Assert.Equal(pastDate, submittedRequest.StartDate);
+        Assert.Equal(LeaveRequestStatus.Pending, submittedRequest.Status);
+    }
+
+    [Fact]
+    public async Task SubmitPlannedLeaveBeyondQuota_Fails()
+    {
+        using var dbContext = CreateDbContext();
+
+        var employee = new User
+        {
+            Name = "Employee Six",
+            Email = "emp6@demo.local",
+            Role = UserRole.Employee,
+            ManagerId = null
+        };
+        dbContext.Users.Add(employee);
+        await dbContext.SaveChangesAsync();
+
+        var year = DateTime.UtcNow.Year;
+        dbContext.LeaveRequests.Add(new LeaveRequest
+        {
+            EmployeeId = employee.Id,
+            StartDate = new DateOnly(year, 1, 1),
+            EndDate = new DateOnly(year, 1, 15),
+            LeaveType = LeaveType.Planned,
+            Reason = "Used planned leave",
+            Status = LeaveRequestStatus.Approved,
+            RequestedDays = 15,
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow
+        });
+        await dbContext.SaveChangesAsync();
+
+        var requestDate = new DateOnly(year, 12, 31);
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        if (requestDate < today)
+        {
+            requestDate = today;
+        }
+
+        var leaveRequestService = new LeaveRequestService(dbContext);
+        var (success, error) = await leaveRequestService.SubmitLeaveRequestAsync(
+            employee.Id,
+            requestDate,
+            requestDate,
+            LeaveType.Planned,
+            "One more planned leave day");
+
+        Assert.False(success);
+        Assert.Contains("quota exceeded", error, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task ApproveSickLeaveBeyondQuota_Fails()
+    {
+        using var dbContext = CreateDbContext();
+
+        var manager = new User
+        {
+            Name = "Demo Manager",
+            Email = "mgr4@demo.local",
+            Role = UserRole.Manager,
+            ManagerId = null
+        };
+        dbContext.Users.Add(manager);
+        await dbContext.SaveChangesAsync();
+
+        var employee = new User
+        {
+            Name = "Employee Seven",
+            Email = "emp7@demo.local",
+            Role = UserRole.Employee,
+            ManagerId = manager.Id
+        };
+        dbContext.Users.Add(employee);
+        await dbContext.SaveChangesAsync();
+
+        var year = DateTime.UtcNow.Year;
+
+        dbContext.LeaveBalances.Add(new LeaveBalance
+        {
+            EmployeeId = employee.Id,
+            Year = year,
+            EntitlementDays = LeaveQuotaPolicy.TotalQuotaDays,
+            UsedDays = 5,
+            RemainingDays = LeaveQuotaPolicy.TotalQuotaDays - 5
+        });
+
+        dbContext.LeaveRequests.Add(new LeaveRequest
+        {
+            EmployeeId = employee.Id,
+            StartDate = new DateOnly(year, 1, 1),
+            EndDate = new DateOnly(year, 1, 5),
+            LeaveType = LeaveType.Sick,
+            Reason = "Used sick leave",
+            Status = LeaveRequestStatus.Approved,
+            RequestedDays = 5,
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow,
+            ApproverId = manager.Id,
+            DecisionAt = DateTime.UtcNow,
+            DecisionNote = "Approved"
+        });
+
+        var pendingDate = new DateOnly(year, 12, 31);
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        if (pendingDate < today)
+        {
+            pendingDate = today;
+        }
+
+        var pendingRequest = new LeaveRequest
+        {
+            EmployeeId = employee.Id,
+            StartDate = pendingDate,
+            EndDate = pendingDate,
+            LeaveType = LeaveType.Sick,
+            Reason = "Need one more sick day",
+            Status = LeaveRequestStatus.Pending,
+            RequestedDays = 1,
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow
+        };
+
+        dbContext.LeaveRequests.Add(pendingRequest);
+        await dbContext.SaveChangesAsync();
+
+        var approvalService = new ApprovalService(dbContext);
+        var (success, error) = await approvalService.ApproveRequestAsync(pendingRequest.Id, manager.Id, null);
+
+        Assert.False(success);
+        Assert.Contains("quota exceeded", error, StringComparison.OrdinalIgnoreCase);
+
+        var reloadedRequest = await dbContext.LeaveRequests.FindAsync(pendingRequest.Id);
+        Assert.Equal(LeaveRequestStatus.Pending, reloadedRequest!.Status);
     }
 }

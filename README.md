@@ -67,9 +67,15 @@ Open the local URL printed in the terminal.
 
 The seeded baseline also creates current-year leave balances for both employees:
 
-- `EntitlementDays = 20`
+- `EntitlementDays = 40`
 - `UsedDays = 0`
-- `RemainingDays = 20`
+- `RemainingDays = 40`
+
+Per-type yearly quotas:
+
+- `Planned = 15`
+- `Sick = 5`
+- `Unpaid = 20`
 
 ## Demo Flow
 
@@ -91,11 +97,13 @@ The seeded baseline also creates current-year leave balances for both employees:
 ## Validation Rules
 
 - `StartDate` must be on or before `EndDate`
+- Past-date requests are allowed only for `Sick` leave; `Planned` and `Unpaid` must start on or after the current date
 - Requests must stay within a single calendar year
 - Requested days are inclusive calendar days
 - New requests cannot overlap existing approved requests for the same employee
 - Only pending requests can be approved, rejected, or cancelled
 - Only managers can act on direct reports
+- Leave type quotas are enforced: `Planned <= 15`, `Sick <= 5`, `Unpaid <= 20` days per year
 - Approval updates balance exactly once
 - Rejection and cancellation do not change balances
 
